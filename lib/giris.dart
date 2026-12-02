@@ -84,14 +84,20 @@ class _GirisEkraniState extends State<GirisEkrani> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.inventory_2, size: 64, color: renk.primary),
+                  Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: Image.asset('assets/logo.png',
+                          width: 170, height: 170),
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  Text('Dartex Stok Takip',
+                  Text('Giriş',
                       textAlign: TextAlign.center,
                       style: Theme.of(context)
                           .textTheme
-                          .headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold)),
+                          .titleLarge
+                          ?.copyWith(color: renk.primary)),
                   const SizedBox(height: 28),
                   TextField(
                     controller: _mail,

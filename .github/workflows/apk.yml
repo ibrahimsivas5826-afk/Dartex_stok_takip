@@ -37,6 +37,13 @@ jobs:
           sed -i 's|android:label="[^"]*"|android:label="Dartex Stok Takip"|' $M
           cat $M
 
+      - name: Uygulama simgesini olustur
+        run: |
+          flutter pub add --dev flutter_launcher_icons
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          dart run flutter_launcher_icons
+          ls android/app/src/main/res
+
       - name: Derle
         run: |
           set -o pipefail

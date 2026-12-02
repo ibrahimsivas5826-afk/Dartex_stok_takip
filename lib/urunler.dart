@@ -265,9 +265,26 @@ class UrunDetay extends StatelessWidget {
     await _stok(c, u, secilen, true);
   }
 
+  Future<void> _depodanKaldir(BuildContext c, Urun u, Depo d) async {
+    final adet = u.depoda(d.id);
+    final ok = await onayla(
+        c,
+        'Depodan kaldır',
+        '"${u.ad}" sadece "${d.ad}" deposundan kaldırılacak.'
+        '${adet > 0 ? ' Bu depodaki $adet ${u.birim} stok düşülür ve çıkış olarak kaydedilir.' : ''}'
+        ' Diğer depolardaki stok etkilenmez.',
+        evet: 'Kaldır');
+    if (!ok) return;
+    try {
+      await store.depodanKaldir(u, d.id);
+    } on ApiHata catch (e) {
+      if (c.mounted) bildir(c, e.mesaj);
+    }
+  }
+
   Future<void> _sil(BuildContext c, Urun u) async {
-    final ok = await onayla(c, 'Ürünü sil',
-        '"${u.ad}" ve tüm stok bilgisi silinecek. Bu işlem geri alınamaz.');
+    final ok = await onayla(c, 'Ürünü tamamen sil',
+        '"${u.ad}" TÜM depolardan ve tüm stok bilgisiyle birlikte silinecek. Sadece bir depodan kaldırmak için depo kartındaki çöp kutusunu kullanın. Bu işlem geri alınamaz.');
     if (!ok) return;
     try {
       await store.urunSil(u);
@@ -301,8 +318,8 @@ class UrunDetay extends StatelessWidget {
                         builder: (_) => UrunFormu(urun: u))),
               ),
               IconButton(
-                tooltip: 'Sil',
-                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Ürünü tamamen sil (tüm depolardan)',
+                icon: const Icon(Icons.delete_forever_outlined),
                 onPressed: () => _sil(context, u),
               ),
             ],
@@ -410,6 +427,11 @@ class UrunDetay extends StatelessWidget {
                             tooltip: 'Çıkar',
                             icon: const Icon(Icons.remove_circle_outline),
                             onPressed: () => _stok(context, u, d, false),
+                          ),
+                          IconButton(
+                            tooltip: 'Bu depodan kaldır',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _depodanKaldir(context, u, d),
                           ),
                           IconButton(
                             tooltip: 'Ekle',

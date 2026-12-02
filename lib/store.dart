@@ -388,6 +388,29 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ürünü sadece bir depodan kaldırır (diğer depolar etkilenmez).
+  /// Depoda stok varsa, kalan miktar "çıkış" olarak kaydedilir.
+  Future<void> depodanKaldir(Urun u, String depoId) async {
+    final mevcut = u.depoda(depoId);
+    final w = <Map<String, dynamic>>[
+      // Alan değeri verilmeden maske yazılırsa o alan silinir
+      Api.yaz('urunler', u.id, <String, dynamic>{}, maske: ['stok.$depoId']),
+    ];
+    if (mevcut > 0) {
+      w.add(_hareketYaz(
+        tur: 'cikis',
+        u: u,
+        kaynak: depoId,
+        miktar: mevcut,
+        aciklama: 'Ürün bu depodan kaldırıldı',
+      ));
+    }
+    await Api.toplu(w);
+    u.stok.remove(depoId);
+    hareketSurum++;
+    notifyListeners();
+  }
+
   Future<void> transfer(Urun u, String kaynak, String hedef, int adet,
       {String aciklama = ''}) async {
     if (kaynak == hedef) {

@@ -30,14 +30,15 @@ class AyarlarEkrani extends StatelessWidget {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const KategoriEkrani())),
           ),
-          ListTile(
-            leading: const Icon(Icons.group_outlined),
-            title: const Text('Kullanıcılar'),
-            subtitle: const Text('Uygulamayı kimler kullanabilir'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const KullanicilarEkrani())),
-          ),
+          if (Api.email == anaHesapEposta)
+            ListTile(
+              leading: const Icon(Icons.group_outlined),
+              title: const Text('Kullanıcılar'),
+              subtitle: const Text('Uygulamayı kimler kullanabilir (herkesin verisi ayrı)'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const KullanicilarEkrani())),
+            ),
           ListTile(
             leading: const Icon(Icons.picture_as_pdf_outlined),
             title: const Text('Ürün listesi oluştur (PDF)'),
@@ -63,7 +64,7 @@ class AyarlarEkrani extends StatelessWidget {
             leading: Icon(Icons.restart_alt, color: Colors.red.shade700),
             title: Text('Fabrika ayarlarına dön',
                 style: TextStyle(color: Colors.red.shade700)),
-            subtitle: const Text('Tüm ürün, depo, kategori ve hareketleri siler'),
+            subtitle: const Text('Bu hesaptaki tüm ürün, depo, kategori ve hareketleri siler'),
             onTap: () => _fabrika(context),
           ),
           ListTile(
@@ -97,7 +98,7 @@ class AyarlarEkrani extends StatelessWidget {
     final ok = await onayla(
         c,
         'Fabrika ayarlarına dön',
-        'Bu işlem TÜM kullanıcılar için bütün ürünleri, depoları, kategorileri, resimleri ve hareket kayıtlarını kalıcı olarak siler. Geri alınamaz. Kullanıcı yetkileri silinmez.',
+        'Bu işlem sizin hesabınızdaki bütün ürünleri, depoları, kategorileri, resimleri ve hareket kayıtlarını kalıcı olarak siler. Geri alınamaz. Diğer kullanıcıların verisi etkilenmez.',
         evet: 'Devam');
     if (!ok || !c.mounted) return;
     final yazi = await metinSor(c, 'Onay', etiket: 'Onaylamak için SIFIRLA yazın');
@@ -279,7 +280,7 @@ class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                    'Buraya e-postasını eklediğiniz kişi, uygulamada o e-postayla kayıt olup (ve e-postasını doğrulayıp) stokları görebilir ve değiştirebilir.',
+                    'Buraya e-postasını eklediğiniz kişi, uygulamada o e-postayla kayıt olup e-postasını doğrulayınca kendi AYRI stok alanını kullanır. Sizin verilerinizi göremez, siz de onunkini göremezsiniz.',
                     style: TextStyle(color: Colors.grey)),
               ),
               ...l.map((k) => ListTile(

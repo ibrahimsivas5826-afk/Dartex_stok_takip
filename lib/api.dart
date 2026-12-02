@@ -68,6 +68,7 @@ class Api {
   static String? _yenileme;
   static DateTime _bitis = DateTime.fromMillisecondsSinceEpoch(0);
   static String email = '';
+  static String uid = '';
 
   // E-posta dogrulamasi bekleyen oturum (tekrar mail gondermek icin)
   static String? _bekleyenToken;
@@ -77,6 +78,15 @@ class Api {
   static String get _kok =>
       'projects/$firebaseProjectId/databases/(default)/documents';
   static String get _taban => 'https://firestore.googleapis.com/v1/$_kok';
+
+  /// Her kullanıcının verisi kendi alanında tutulur (birbirini göremez).
+  /// Ana hesap eski verilerini kök alanda kullanmaya devam eder.
+  static String get _on =>
+      (email == anaHesapEposta || uid.isEmpty) ? '' : 'kullanicilar/$uid/';
+
+  /// 'izinli' (yetki listesi) her zaman kökte kalır.
+  static String _k(String koleksiyon) =>
+      koleksiyon == 'izinli' ? koleksiyon : '$_on$koleksiyon';
 
   // ---------------------------------------------------------------- Kimlik
 
@@ -141,9 +151,11 @@ class Api {
     _bitis = DateTime.now()
         .add(Duration(seconds: int.parse(j['expiresIn'].toString())));
     email = e;
+    uid = (j['localId'] ?? '') as String;
     final p = await SharedPreferences.getInstance();
     await p.setString('rt', _yenileme!);
     await p.setString('em', e);
+    await p.setString('uid', uid);
   }
 
   /// true: giriş tamam. false: e-posta henüz doğrulanmamış.
@@ -212,8 +224,10 @@ class Api {
     _yenileme = j['refresh_token'] as String;
     _bitis = DateTime.now()
         .add(Duration(seconds: int.parse(j['expires_in'].toString())));
+    if (j['user_id'] != null) uid = j['user_id'] as String;
     final p = await SharedPreferences.getInstance();
     await p.setString('rt', _yenileme!);
+    await p.setString('uid', uid);
   }
 
   static Future<void> cikis() async {
@@ -221,9 +235,11 @@ class Api {
     _yenileme = null;
     _bekleyenToken = null;
     email = '';
+    uid = '';
     final p = await SharedPreferences.getInstance();
     await p.remove('rt');
     await p.remove('em');
+    await p.remove('uid');
   }
 
   // ------------------------------------------------------------- Firestore
@@ -272,7 +288,7 @@ class Api {
     String? sayfa;
     do {
       final url =
-          '$_taban/$koleksiyon?pageSize=300${sayfa != null ? '&pageToken=${Uri.encodeQueryComponent(sayfa)}' : ''}';
+          '$_taban/${_k(koleksiyon)}?pageSize=300${sayfa != null ? '&pageToken=${Uri.encodeQueryComponent(sayfa)}' : ''}';
       final j = await _istek('GET', url) as Map<String, dynamic>;
       for (final d in (j['documents'] ?? []) as List) {
         sonuc.add(_belgeyiCoz(d as Map<String, dynamic>));
@@ -284,7 +300,7 @@ class Api {
 
   static Future<Map<String, dynamic>?> belge(String koleksiyon, String id) async {
     try {
-      final j = await _istek('GET', '$_taban/$koleksiyon/$id')
+      final j = await _istek('GET', '$_taban/${_k(koleksiyon)}/$id')
           as Map<String, dynamic>;
       return _belgeyiCoz(j);
     } on ApiHata catch (e) {
@@ -295,7 +311,8 @@ class Api {
 
   static Future<List<Map<String, dynamic>>> sorgu(String koleksiyon,
       {required String siralaAlan, bool azalan = true, int limit = 100}) async {
-    final j = await _istek('POST', '$_taban:runQuery', govde: {
+    final ust = _on.isEmpty ? '' : '/${_on.substring(0, _on.length - 1)}';
+    final j = await _istek('POST', '$_taban$ust:runQuery', govde: {
       'structuredQuery': {
         'from': [
           {'collectionId': koleksiyon}
@@ -324,7 +341,7 @@ class Api {
     final f = <String, dynamic>{};
     alanlar.forEach((k, v) => f[k] = _enc(v));
     return {
-      'update': {'name': '$_kok/$koleksiyon/$id', 'fields': f},
+      'update': {'name': '$_kok/${_k(koleksiyon)}/$id', 'fields': f},
       'updateMask': {'fieldPaths': maske ?? alanlar.keys.toList()},
     };
   }
@@ -334,7 +351,7 @@ class Api {
       String koleksiyon, String id, Map<String, int> degisim) {
     return {
       'transform': {
-        'document': '$_kok/$koleksiyon/$id',
+        'document': '$_kok/${_k(koleksiyon)}/$id',
         'fieldTransforms': degisim.entries
             .map((e) => {
                   'fieldPath': e.key,
@@ -347,7 +364,7 @@ class Api {
   }
 
   static Map<String, dynamic> sil(String koleksiyon, String id) {
-    return {'delete': '$_kok/$koleksiyon/$id'};
+    return {'delete': '$_kok/${_k(koleksiyon)}/$id'};
   }
 
   /// Tüm yazmalar tek seferde (hepsi olur ya da hiçbiri).

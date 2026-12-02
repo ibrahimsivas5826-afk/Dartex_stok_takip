@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ok() { return request.auth != null && request.auth.token.email_verified == true; }
+    function izinli() { return ok() && exists(/databases/$(database)/documents/izinli/$(request.auth.token.email)); }
+    function ana() { return ok() && request.auth.token.email == 'stokdartex@gmail.com'; }
+    match /izinli/{e} {
+      allow read: if izinli() && (ana() || e == request.auth.token.email);
+      allow write: if ana();
+    }
+    match /kullanicilar/{uid}/{yol=**} {
+      allow read, write: if izinli() && request.auth.uid == uid;
+    }
+    match /{kol}/{id} {
+      allow read, write: if ana() && kol in ['kategoriler', 'depolar', 'urunler', 'resimler', 'hareketler'];
+    }
+  }
+}

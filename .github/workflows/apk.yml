@@ -53,11 +53,10 @@ jobs:
           PYEOF
           cat $M
 
-      - name: Uygulama simgesini olustur
+      - name: Uygulama simgesini yerlestir
         run: |
-          flutter pub add --dev flutter_launcher_icons
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          dart run flutter_launcher_icons
+          cp -r android_icons/* android/app/src/main/res/
           ls android/app/src/main/res
 
       - name: Derle

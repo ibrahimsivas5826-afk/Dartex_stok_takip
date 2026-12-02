@@ -33,8 +33,8 @@ class AyarlarEkrani extends StatelessWidget {
           if (Api.email == anaHesapEposta)
             ListTile(
               leading: const Icon(Icons.group_outlined),
-              title: const Text('Kullanıcılar'),
-              subtitle: const Text('Uygulamayı kimler kullanabilir (herkesin verisi ayrı)'),
+              title: const Text('Yöneticiler'),
+              subtitle: const Text('Yeni yönetici ekle (her yöneticinin stoku sıfırdan ve ayrı)'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const KullanicilarEkrani())),
@@ -222,7 +222,7 @@ class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
   void _yenile() => setState(() => _f = store.izinliListele());
 
   Future<void> _ekle() async {
-    final e = await metinSor(context, 'Kullanıcı ekle',
+    final e = await metinSor(context, 'Yönetici ekle',
         etiket: 'E-posta adresi');
     if (e == null) return;
     if (!e.contains('@')) {
@@ -244,7 +244,7 @@ class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
       return;
     }
     final ok = await onayla(
-        context, 'Yetkiyi kaldır', '$mail artık stokları göremeyecek.',
+        context, 'Yetkiyi kaldır', '$mail artık uygulamaya giremeyecek. Stok verisi silinmez; tekrar eklerseniz aynen geri gelir.',
         evet: 'Kaldır');
     if (!ok) return;
     try {
@@ -258,11 +258,11 @@ class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kullanıcılar')),
+      appBar: AppBar(title: const Text('Yöneticiler')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _ekle,
         icon: const Icon(Icons.person_add_alt),
-        label: const Text('Kullanıcı ekle'),
+        label: const Text('Yönetici ekle'),
       ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _f,
@@ -280,12 +280,13 @@ class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                    'Buraya e-postasını eklediğiniz kişi, uygulamada o e-postayla kayıt olup e-postasını doğrulayınca kendi AYRI stok alanını kullanır. Sizin verilerinizi göremez, siz de onunkini göremezsiniz.',
+                    'Buraya e-postasını eklediğiniz kişi yönetici olur: uygulamada o e-postayla kayıt olup e-postasını doğrulayınca SIFIRDAN, kendine ait boş bir stok alanı açılır (kendi ürünleri, depoları, kategorileri, hareketleri). Yöneticiler birbirinin verisini göremez.',
                     style: TextStyle(color: Colors.grey)),
               ),
               ...l.map((k) => ListTile(
                     leading: const Icon(Icons.person_outline),
                     title: Text(k['eposta'] as String),
+                    subtitle: (k['eposta'] == anaHesapEposta) ? const Text('Ana yönetici') : null,
                     trailing: IconButton(
                       icon: const Icon(Icons.person_remove_outlined),
                       onPressed: () => _sil(k),

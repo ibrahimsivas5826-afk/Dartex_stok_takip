@@ -1,0 +1,9 @@
+build/
+.dart_tool/
+android/
+test/
+build.log
+*.iml
+.flutter-plugins*
+.packages
+pubspec.lock

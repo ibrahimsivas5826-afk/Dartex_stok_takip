@@ -481,9 +481,17 @@ class Store extends ChangeNotifier {
 
   // ---------------------------------------------------------- Personel
 
-  Future<List<String>> personelListele() async {
+  /// {eposta, kabul}: kabul=false ise davet henüz kabul edilmemiş.
+  Future<List<Map<String, dynamic>>> personelListele() async {
     final l = await Api.personelSorgu();
-    return l.map((m) => (m['eposta'] ?? m['id']) as String).toList()..sort();
+    final r = l
+        .map((m) => {
+              'eposta': (m['eposta'] ?? m['id']) as String,
+              'kabul': m['kabul'] == true,
+            })
+        .toList();
+    r.sort((a, b) => (a['eposta'] as String).compareTo(b['eposta'] as String));
+    return r;
   }
 
   Future<void> personelEkle(String eposta) async {
@@ -494,6 +502,7 @@ class Store extends ChangeNotifier {
         'yonetici': Api.uid,
         'yoneticiEposta': Api.email,
         'ana': Api.email == anaHesapEposta,
+        'kabul': false,
         'tarih': DateTime.now(),
       })
     ]);

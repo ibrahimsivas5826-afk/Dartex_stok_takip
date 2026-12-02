@@ -72,6 +72,8 @@ class Api {
   static String _onEk = '';
   /// true: bu hesap bir yöneticinin personeli (yöneticinin stokunu kullanır).
   static bool personel = false;
+  /// Henüz kabul edilmemiş personel daveti (varsa).
+  static Map<String, dynamic>? davet;
 
   // E-posta dogrulamasi bekleyen oturum (tekrar mail gondermek icin)
   static String? _bekleyenToken;
@@ -96,26 +98,39 @@ class Api {
   /// Ana hesap: eski (kök) alan. Yönetici: kendi alanı. Personel: yöneticisinin alanı.
   static Future<void> rolBelirle() async {
     personel = false;
+    davet = null;
     if (email == anaHesapEposta) {
       _onEk = '';
       return;
     }
-    _onEk = 'kullanicilar/$uid/';
-    try {
-      await _istek('GET', '$_taban/izinli/$email');
-      return; // yönetici
-    } on ApiHata catch (e) {
-      if (e.kod != 403 && e.kod != 404) rethrow;
-    }
+    _onEk = 'kullanicilar/$uid/'; // varsayılan: herkesin kendi ayrı alanı
     try {
       final j = await _istek('GET', '$_taban/calisanlar/$email')
           as Map<String, dynamic>;
       final d = _belgeyiCoz(j);
-      personel = true;
-      _onEk = d['ana'] == true ? '' : 'kullanicilar/${d['yonetici']}/';
+      if (d['kabul'] == true) {
+        personel = true;
+        _onEk = d['ana'] == true ? '' : 'kullanicilar/${d['yonetici']}/';
+      } else {
+        davet = d;
+      }
     } on ApiHata catch (e) {
       if (e.kod != 403 && e.kod != 404) rethrow;
     }
+  }
+
+  /// Personel davetini kabul eder.
+  static Future<void> davetKabul() async {
+    await toplu([
+      yaz('calisanlar', email, {'kabul': true})
+    ]);
+    await rolBelirle();
+  }
+
+  /// Daveti reddeder ya da personellikten ayrılır (kendi alanına dönülür).
+  static Future<void> davetSil() async {
+    await toplu([sil('calisanlar', email)]);
+    await rolBelirle();
   }
 
   // ---------------------------------------------------------------- Kimlik
@@ -270,6 +285,7 @@ class Api {
     uid = '';
     _onEk = '';
     personel = false;
+    davet = null;
     final p = await SharedPreferences.getInstance();
     await p.remove('rt');
     await p.remove('em');
@@ -306,7 +322,7 @@ class Api {
     if (r.statusCode == 404) throw const ApiHata('Kayıt bulunamadı.', 404);
     if (r.statusCode == 403) {
       throw const ApiHata(
-          'Yetkiniz yok. Yöneticinin e-postanızı yetkilendirmesi ve e-postanızın doğrulanmış olması gerekir.',
+          'Yetkiniz yok. E-postanızın doğrulanmış olması gerekir; doğruladıysanız çıkış yapıp tekrar giriş yapın.',
           403);
     }
     if (r.statusCode == 429) {

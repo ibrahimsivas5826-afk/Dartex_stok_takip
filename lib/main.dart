@@ -6,6 +6,7 @@ import 'cikis.dart';
 import 'depolar.dart';
 import 'giris.dart';
 import 'hareketler.dart';
+import 'ortak.dart';
 import 'store.dart';
 import 'transfer.dart';
 import 'urunler.dart';
@@ -86,6 +87,39 @@ class AnaEkran extends StatefulWidget {
 
 class _AnaEkranState extends State<AnaEkran> {
   int _sekme = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Api.davet != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _davetSor());
+    }
+  }
+
+  Future<void> _davetSor() async {
+    final d = Api.davet;
+    if (d == null || !mounted) return;
+    final kim = (d['yoneticiEposta'] ?? 'Bir yönetici').toString();
+    final ok = await onayla(
+        context,
+        'Personel daveti',
+        '$kim sizi personeli olarak ekledi. Katılırsanız onun stokunu kullanırsınız (kendi stokunuza Ayarlar > "Personellikten ayrıl" ile dönebilirsiniz). Katılmak ister misiniz?',
+        evet: 'Katıl');
+    if (!mounted) return;
+    try {
+      if (ok) {
+        await Api.davetKabul();
+        store.temizle();
+        store.hareketSurum++;
+        store.yukle();
+        setState(() {});
+      } else {
+        await Api.davetSil();
+      }
+    } on ApiHata catch (e) {
+      if (mounted) bildir(context, e.mesaj);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -152,7 +152,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Kayıt olduktan sonra yöneticinin e-postanıza yetki vermesi gerekir.',
+                    'Kayıt olup e-postanızı doğrulayınca size özel, boş bir stok alanı açılır. Verilerinizi kimse göremez.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),

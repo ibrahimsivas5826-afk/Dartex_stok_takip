@@ -30,15 +30,6 @@ class AyarlarEkrani extends StatelessWidget {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const KategoriEkrani())),
           ),
-          if (Api.email == anaHesapEposta)
-            ListTile(
-              leading: const Icon(Icons.group_outlined),
-              title: const Text('Yöneticiler'),
-              subtitle: const Text('Yeni yönetici ekle (her yöneticinin stoku sıfırdan ve ayrı)'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const KullanicilarEkrani())),
-            ),
           if (!Api.personel)
             ListTile(
               leading: const Icon(Icons.badge_outlined),
@@ -102,6 +93,19 @@ class AyarlarEkrani extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _ayril(BuildContext c) async {
+    final ok = await onayla(c, 'Personellikten ayrıl',
+        'Bu yöneticinin stokuna erişiminiz kalkar. Devam edilsin mi?',
+        evet: 'Ayrıl');
+    if (!ok) return;
+    try {
+      await Api.davetSil();
+      await onCikis();
+    } on ApiHata catch (e) {
+      if (c.mounted) bildir(c, e.mesaj);
+    }
   }
 
   Future<void> _fabrika(BuildContext c) async {
@@ -217,100 +221,6 @@ class KategoriEkrani extends StatelessWidget {
   }
 }
 
-// ============================================================== Kullanıcılar
-
-class KullanicilarEkrani extends StatefulWidget {
-  const KullanicilarEkrani({super.key});
-
-  @override
-  State<KullanicilarEkrani> createState() => _KullanicilarEkraniState();
-}
-
-class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
-  late Future<List<Map<String, dynamic>>> _f = store.izinliListele();
-
-  void _yenile() => setState(() => _f = store.izinliListele());
-
-  Future<void> _ekle() async {
-    final e = await metinSor(context, 'Yönetici ekle',
-        etiket: 'E-posta adresi');
-    if (e == null) return;
-    if (!e.contains('@')) {
-      if (mounted) bildir(context, 'Geçerli bir e-posta girin.');
-      return;
-    }
-    try {
-      await store.izinliEkle(e);
-      _yenile();
-    } on ApiHata catch (x) {
-      if (mounted) bildir(context, x.mesaj);
-    }
-  }
-
-  Future<void> _sil(Map<String, dynamic> k) async {
-    final mail = k['eposta'] as String;
-    if (mail == Api.email) {
-      bildir(context, 'Kendi yetkinizi kaldıramazsınız.');
-      return;
-    }
-    final ok = await onayla(
-        context, 'Yetkiyi kaldır', '$mail artık uygulamaya giremeyecek. Stok verisi silinmez; tekrar eklerseniz aynen geri gelir.',
-        evet: 'Kaldır');
-    if (!ok) return;
-    try {
-      await store.izinliSil(k['id'] as String);
-      _yenile();
-    } on ApiHata catch (x) {
-      if (mounted) bildir(context, x.mesaj);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Yöneticiler')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _ekle,
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Yönetici ekle'),
-      ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _f,
-        builder: (context, s) {
-          if (s.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (s.hasError) {
-            return Center(child: Text('${s.error}'));
-          }
-          final l = s.data ?? [];
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 90),
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                    'Buraya e-postasını eklediğiniz kişi yönetici olur: uygulamada o e-postayla kayıt olup e-postasını doğrulayınca SIFIRDAN, kendine ait boş bir stok alanı açılır (kendi ürünleri, depoları, kategorileri, hareketleri). Yöneticiler birbirinin verisini göremez.',
-                    style: TextStyle(color: Colors.grey)),
-              ),
-              ...l.map((k) => ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(k['eposta'] as String),
-                    subtitle: (k['eposta'] == anaHesapEposta) ? const Text('Ana yönetici') : null,
-                    trailing: IconButton(
-                      icon: const Icon(Icons.person_remove_outlined),
-                      onPressed: () => _sil(k),
-                    ),
-                  )),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-
 // ============================================================== Personel
 
 class PersonelEkrani extends StatefulWidget {
@@ -321,7 +231,7 @@ class PersonelEkrani extends StatefulWidget {
 }
 
 class _PersonelEkraniState extends State<PersonelEkrani> {
-  late Future<List<String>> _f = store.personelListele();
+  late Future<List<Map<String, dynamic>>> _f = store.personelListele();
 
   void _yenile() => setState(() => _f = store.personelListele());
 
@@ -367,7 +277,7 @@ class _PersonelEkraniState extends State<PersonelEkrani> {
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Personel ekle'),
       ),
-      body: FutureBuilder<List<String>>(
+      body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _f,
         builder: (context, s) {
           if (s.connectionState != ConnectionState.done) {
@@ -383,7 +293,7 @@ class _PersonelEkraniState extends State<PersonelEkrani> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                    'Buraya e-postasını eklediğiniz kişi, uygulamada o e-postayla kayıt olup e-postasını doğrulayınca SİZİN stok alanınızı kullanır: aynı ürünleri, depoları ve hareketleri görür; ürün ekleyip çıkış/transfer yapabilir. Yönetici ekleyemez, personel ekleyemez ve fabrika ayarına dönemez.',
+                    'Buraya e-postasını eklediğiniz kişi, uygulamada o e-postayla kayıt olup e-postasını doğrulayıp daveti kabul edince SİZİN stok alanınızı kullanır: aynı ürünleri, depoları ve hareketleri görür; ürün ekleyip çıkış/transfer yapabilir. Yönetici ekleyemez, personel ekleyemez ve fabrika ayarına dönemez.',
                     style: TextStyle(color: Colors.grey)),
               ),
               if (l.isEmpty)
@@ -393,10 +303,11 @@ class _PersonelEkraniState extends State<PersonelEkrani> {
                 ),
               ...l.map((m) => ListTile(
                     leading: const Icon(Icons.person_outline),
-                    title: Text(m),
+                    title: Text(m['eposta'] as String),
+                    subtitle: Text(m['kabul'] == true ? 'Personel' : 'Davet kabul bekliyor'),
                     trailing: IconButton(
                       icon: const Icon(Icons.person_remove_outlined),
-                      onPressed: () => _sil(m),
+                      onPressed: () => _sil(m['eposta'] as String),
                     ),
                   )),
             ],

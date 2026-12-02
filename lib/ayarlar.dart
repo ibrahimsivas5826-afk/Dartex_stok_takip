@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'config.dart';
@@ -245,14 +246,49 @@ class _PersonelEkraniState extends State<PersonelEkrani> {
     try {
       await store.personelEkle(e);
       _yenile();
+      if (mounted) await _davetGoster(e.trim().toLowerCase());
     } on ApiHata catch (x) {
       if (!mounted) return;
       bildir(
           context,
           x.kod == 403
-              ? 'Eklenemedi. Bu e-posta başka bir yöneticiye bağlı olabilir.'
+              ? 'Eklenemedi (yetki hatası). Bu e-posta başka bir yöneticiye bağlı olabilir.'
               : x.mesaj);
+    } catch (x) {
+      if (mounted) bildir(context, 'Eklenemedi: $x');
     }
+  }
+
+  String _davetMetni(String mail) =>
+      'Merhaba, seni Dartex Stok Takip uygulamasında personelim olarak ekledim.\n\n'
+      '1) Uygulamayı telefonuna indirip kur:\n$apkIndirmeLinki\n\n'
+      '2) Uygulamada "Hesabım yok, kayıt ol" de ve bu e-postayla kayıt ol: $mail\n\n'
+      '3) E-postana gelen doğrulama bağlantısına tıkla, sonra uygulamadan giriş yap.\n\n'
+      '4) Çıkan "Personel daveti" penceresinde "Katıl"a bas.';
+
+  Future<void> _davetGoster(String mail) async {
+    final metin = _davetMetni(mail);
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Personel eklendi'),
+        content: SingleChildScrollView(
+          child: Text(
+              'Uygulama kişiye otomatik e-posta GÖNDERMEZ. Aşağıdaki davet metnini kopyalayıp WhatsApp, SMS ya da e-postayla ($mail) kendiniz gönderin.\n\n$metin'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('Kapat')),
+          FilledButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: metin));
+                if (c.mounted) Navigator.pop(c);
+                if (mounted) bildir(context, 'Davet metni kopyalandı.');
+              },
+              child: const Text('Metni kopyala')),
+        ],
+      ),
+    );
   }
 
   Future<void> _sil(String mail) async {
@@ -305,9 +341,20 @@ class _PersonelEkraniState extends State<PersonelEkrani> {
                     leading: const Icon(Icons.person_outline),
                     title: Text(m['eposta'] as String),
                     subtitle: Text(m['kabul'] == true ? 'Personel' : 'Davet kabul bekliyor'),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.person_remove_outlined),
-                      onPressed: () => _sil(m['eposta'] as String),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Davet metnini göster',
+                          icon: const Icon(Icons.share_outlined),
+                          onPressed: () => _davetGoster(m['eposta'] as String),
+                        ),
+                        IconButton(
+                          tooltip: 'Kaldır',
+                          icon: const Icon(Icons.person_remove_outlined),
+                          onPressed: () => _sil(m['eposta'] as String),
+                        ),
+                      ],
                     ),
                   )),
             ],

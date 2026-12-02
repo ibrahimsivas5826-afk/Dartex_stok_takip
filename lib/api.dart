@@ -69,6 +69,9 @@ class Api {
   static DateTime _bitis = DateTime.fromMillisecondsSinceEpoch(0);
   static String email = '';
   static String uid = '';
+  static String _onEk = '';
+  /// true: bu hesap bir yöneticinin personeli (yöneticinin stokunu kullanır).
+  static bool personel = false;
 
   // E-posta dogrulamasi bekleyen oturum (tekrar mail gondermek icin)
   static String? _bekleyenToken;
@@ -81,12 +84,39 @@ class Api {
 
   /// Her kullanıcının verisi kendi alanında tutulur (birbirini göremez).
   /// Ana hesap eski verilerini kök alanda kullanmaya devam eder.
-  static String get _on =>
-      (email == anaHesapEposta || uid.isEmpty) ? '' : 'kullanicilar/$uid/';
+  static String get _on => _onEk;
 
-  /// 'izinli' (yetki listesi) her zaman kökte kalır.
+  /// 'izinli' (yönetici listesi) ve 'calisanlar' (personel listesi) her zaman kökte kalır.
   static String _k(String koleksiyon) =>
-      koleksiyon == 'izinli' ? koleksiyon : '$_on$koleksiyon';
+      (koleksiyon == 'izinli' || koleksiyon == 'calisanlar')
+          ? koleksiyon
+          : '$_on$koleksiyon';
+
+  /// Giriş yapan kişinin rolünü ve hangi stok alanını kullanacağını belirler.
+  /// Ana hesap: eski (kök) alan. Yönetici: kendi alanı. Personel: yöneticisinin alanı.
+  static Future<void> rolBelirle() async {
+    personel = false;
+    if (email == anaHesapEposta) {
+      _onEk = '';
+      return;
+    }
+    _onEk = 'kullanicilar/$uid/';
+    try {
+      await _istek('GET', '$_taban/izinli/$email');
+      return; // yönetici
+    } on ApiHata catch (e) {
+      if (e.kod != 403 && e.kod != 404) rethrow;
+    }
+    try {
+      final j = await _istek('GET', '$_taban/calisanlar/$email')
+          as Map<String, dynamic>;
+      final d = _belgeyiCoz(j);
+      personel = true;
+      _onEk = d['ana'] == true ? '' : 'kullanicilar/${d['yonetici']}/';
+    } on ApiHata catch (e) {
+      if (e.kod != 403 && e.kod != 404) rethrow;
+    }
+  }
 
   // ---------------------------------------------------------------- Kimlik
 
@@ -169,6 +199,7 @@ class Api {
       return false;
     }
     await _oturumKur(j, mail);
+    await rolBelirle();
     return true;
   }
 
@@ -195,6 +226,7 @@ class Api {
       _yenileme = rt;
       email = p.getString('em') ?? '';
       await _yenile();
+      await rolBelirle();
       return true;
     } catch (_) {
       return false;
@@ -236,6 +268,8 @@ class Api {
     _bekleyenToken = null;
     email = '';
     uid = '';
+    _onEk = '';
+    personel = false;
     final p = await SharedPreferences.getInstance();
     await p.remove('rt');
     await p.remove('em');
@@ -324,6 +358,31 @@ class Api {
           }
         ],
         'limit': limit,
+      }
+    }) as List;
+    final sonuc = <Map<String, dynamic>>[];
+    for (final e in j) {
+      final d = (e as Map)['document'];
+      if (d != null) sonuc.add(_belgeyiCoz(d as Map<String, dynamic>));
+    }
+    return sonuc;
+  }
+
+  /// Giriş yapan yöneticinin personel kayıtları.
+  static Future<List<Map<String, dynamic>>> personelSorgu() async {
+    final j = await _istek('POST', '$_taban:runQuery', govde: {
+      'structuredQuery': {
+        'from': [
+          {'collectionId': 'calisanlar'}
+        ],
+        'where': {
+          'fieldFilter': {
+            'field': {'fieldPath': 'yonetici'},
+            'op': 'EQUAL',
+            'value': {'stringValue': uid}
+          }
+        },
+        'limit': 200,
       }
     }) as List;
     final sonuc = <Map<String, dynamic>>[];

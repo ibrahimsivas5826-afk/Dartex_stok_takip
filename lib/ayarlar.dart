@@ -19,7 +19,7 @@ class AyarlarEkrani extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.account_circle_outlined),
             title: Text(Api.email),
-            subtitle: const Text('Giriş yapılan hesap'),
+            subtitle: Text(Api.personel ? 'Personel hesabı' : 'Giriş yapılan hesap'),
           ),
           const Divider(),
           ListTile(
@@ -38,6 +38,15 @@ class AyarlarEkrani extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const KullanicilarEkrani())),
+            ),
+          if (!Api.personel)
+            ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: const Text('Personel'),
+              subtitle: const Text('Benim stokumu kullanacak kişiler'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PersonelEkrani())),
             ),
           ListTile(
             leading: const Icon(Icons.picture_as_pdf_outlined),
@@ -60,13 +69,14 @@ class AyarlarEkrani extends StatelessWidget {
             },
           ),
           const Divider(),
-          ListTile(
-            leading: Icon(Icons.restart_alt, color: Colors.red.shade700),
-            title: Text('Fabrika ayarlarına dön',
-                style: TextStyle(color: Colors.red.shade700)),
-            subtitle: const Text('Bu hesaptaki tüm ürün, depo, kategori ve hareketleri siler'),
-            onTap: () => _fabrika(context),
-          ),
+          if (!Api.personel)
+            ListTile(
+              leading: Icon(Icons.restart_alt, color: Colors.red.shade700),
+              title: Text('Fabrika ayarlarına dön',
+                  style: TextStyle(color: Colors.red.shade700)),
+              subtitle: const Text('Bu hesaptaki tüm ürün, depo, kategori ve hareketleri siler'),
+              onTap: () => _fabrika(context),
+            ),
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Çıkış yap'),
@@ -290,6 +300,103 @@ class _KullanicilarEkraniState extends State<KullanicilarEkrani> {
                     trailing: IconButton(
                       icon: const Icon(Icons.person_remove_outlined),
                       onPressed: () => _sil(k),
+                    ),
+                  )),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+// ============================================================== Personel
+
+class PersonelEkrani extends StatefulWidget {
+  const PersonelEkrani({super.key});
+
+  @override
+  State<PersonelEkrani> createState() => _PersonelEkraniState();
+}
+
+class _PersonelEkraniState extends State<PersonelEkrani> {
+  late Future<List<String>> _f = store.personelListele();
+
+  void _yenile() => setState(() => _f = store.personelListele());
+
+  Future<void> _ekle() async {
+    final e = await metinSor(context, 'Personel ekle', etiket: 'E-posta adresi');
+    if (e == null) return;
+    if (!e.contains('@')) {
+      if (mounted) bildir(context, 'Geçerli bir e-posta girin.');
+      return;
+    }
+    try {
+      await store.personelEkle(e);
+      _yenile();
+    } on ApiHata catch (x) {
+      if (!mounted) return;
+      bildir(
+          context,
+          x.kod == 403
+              ? 'Eklenemedi. Bu e-posta başka bir yöneticiye bağlı olabilir.'
+              : x.mesaj);
+    }
+  }
+
+  Future<void> _sil(String mail) async {
+    final ok = await onayla(context, 'Personeli kaldır',
+        '$mail artık stoklarınıza giremeyecek. Girdiği hareket kayıtları silinmez.',
+        evet: 'Kaldır');
+    if (!ok) return;
+    try {
+      await store.personelSil(mail);
+      _yenile();
+    } on ApiHata catch (x) {
+      if (mounted) bildir(context, x.mesaj);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Personel')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _ekle,
+        icon: const Icon(Icons.person_add_alt),
+        label: const Text('Personel ekle'),
+      ),
+      body: FutureBuilder<List<String>>(
+        future: _f,
+        builder: (context, s) {
+          if (s.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (s.hasError) {
+            return Center(child: Text('${s.error}'));
+          }
+          final l = s.data ?? [];
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 90),
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                    'Buraya e-postasını eklediğiniz kişi, uygulamada o e-postayla kayıt olup e-postasını doğrulayınca SİZİN stok alanınızı kullanır: aynı ürünleri, depoları ve hareketleri görür; ürün ekleyip çıkış/transfer yapabilir. Yönetici ekleyemez, personel ekleyemez ve fabrika ayarına dönemez.',
+                    style: TextStyle(color: Colors.grey)),
+              ),
+              if (l.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: Text('Henüz personel yok.')),
+                ),
+              ...l.map((m) => ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(m),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.person_remove_outlined),
+                      onPressed: () => _sil(m),
                     ),
                   )),
             ],

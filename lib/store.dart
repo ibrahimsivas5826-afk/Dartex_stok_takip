@@ -478,4 +478,28 @@ class Store extends ChangeNotifier {
   Future<void> izinliSil(String id) async {
     await Api.toplu([Api.sil('izinli', id)]);
   }
+
+  // ---------------------------------------------------------- Personel
+
+  Future<List<String>> personelListele() async {
+    final l = await Api.personelSorgu();
+    return l.map((m) => (m['eposta'] ?? m['id']) as String).toList()..sort();
+  }
+
+  Future<void> personelEkle(String eposta) async {
+    final e = eposta.trim().toLowerCase();
+    await Api.toplu([
+      Api.yaz('calisanlar', e, {
+        'eposta': e,
+        'yonetici': Api.uid,
+        'yoneticiEposta': Api.email,
+        'ana': Api.email == anaHesapEposta,
+        'tarih': DateTime.now(),
+      })
+    ]);
+  }
+
+  Future<void> personelSil(String eposta) async {
+    await Api.toplu([Api.sil('calisanlar', eposta)]);
+  }
 }

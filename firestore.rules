@@ -4,15 +4,25 @@ service cloud.firestore {
     function ok() { return request.auth != null && request.auth.token.email_verified == true; }
     function izinli() { return ok() && exists(/databases/$(database)/documents/izinli/$(request.auth.token.email)); }
     function ana() { return ok() && request.auth.token.email == 'stokdartex@gmail.com'; }
+    function pers() { return ok() && exists(/databases/$(database)/documents/calisanlar/$(request.auth.token.email)); }
+    function pdata() { return get(/databases/$(database)/documents/calisanlar/$(request.auth.token.email)).data; }
+    function ekipte(uid) { return pers() && pdata().yonetici == uid && pdata().ana == false; }
+    function anaEkip() { return pers() && pdata().ana == true; }
     match /izinli/{e} {
       allow read: if izinli() && (ana() || e == request.auth.token.email);
       allow write: if ana();
     }
+    match /calisanlar/{e} {
+      allow read: if ok() && (e == request.auth.token.email || (izinli() && resource.data.yonetici == request.auth.uid));
+      allow create: if izinli() && request.resource.data.yonetici == request.auth.uid && (request.resource.data.ana == false || ana());
+      allow update: if izinli() && resource.data.yonetici == request.auth.uid && request.resource.data.yonetici == request.auth.uid && (request.resource.data.ana == false || ana());
+      allow delete: if izinli() && resource.data.yonetici == request.auth.uid;
+    }
     match /kullanicilar/{uid}/{yol=**} {
-      allow read, write: if izinli() && request.auth.uid == uid;
+      allow read, write: if (izinli() && request.auth.uid == uid) || ekipte(uid);
     }
     match /{kol}/{id} {
-      allow read, write: if ana() && kol in ['kategoriler', 'depolar', 'urunler', 'resimler', 'hareketler'];
+      allow read, write: if (ana() || anaEkip()) && kol in ['kategoriler', 'depolar', 'urunler', 'resimler', 'hareketler'];
     }
   }
 }

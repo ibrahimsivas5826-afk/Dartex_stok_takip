@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
+import 'bildirim.dart';
 import 'ayarlar.dart';
 import 'cikis.dart';
 import 'depolar.dart';
@@ -95,10 +98,21 @@ class AnaEkran extends StatefulWidget {
 
 class _AnaEkranState extends State<AnaEkran> {
   int _sekme = 0;
+  Timer? _bildirimZamani;
+
+  @override
+  void dispose() {
+    _bildirimZamani?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    bildirimleriKur();
+    // Uygulama açıkken dakikada bir başkalarının hareketlerine bakar.
+    _bildirimZamani = Timer.periodic(
+        const Duration(seconds: 60), (_) => bildirimKontrol(true));
     if (Api.davet != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _davetSor());
     }

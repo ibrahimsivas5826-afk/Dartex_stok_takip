@@ -34,7 +34,23 @@ jobs:
           cp /tmp/pubspec_yedek.yaml pubspec.yaml
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
+          sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' $M
           sed -i 's|android:label="[^"]*"|android:label="Dartex Stok Takip"|' $M
+          python3 - <<'PYEOF'
+          for p in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
+              try:
+                  s = open(p).read()
+              except OSError:
+                  continue
+              if p.endswith('.kts'):
+                  s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+                  s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+              else:
+                  s = s.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
+                  s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+              open(p, 'w').write(s)
+              print('desugaring eklendi:', p)
+          PYEOF
           cat $M
 
       - name: Uygulama simgesini olustur

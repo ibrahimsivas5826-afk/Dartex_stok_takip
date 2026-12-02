@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'bildirim.dart';
 import 'config.dart';
 import 'ortak.dart';
 import 'store.dart';
@@ -52,6 +53,7 @@ class AyarlarEkrani extends StatelessWidget {
             subtitle: const Text('Tüm veriyi (resimler dahil) dosya olarak kaydeder'),
             onTap: () => yedekle(context),
           ),
+          const BildirimAyari(),
           ListTile(
             leading: const Icon(Icons.refresh),
             title: const Text('Verileri yenile'),
@@ -246,7 +248,6 @@ class _PersonelEkraniState extends State<PersonelEkrani> {
     try {
       await store.personelEkle(e);
       _yenile();
-      if (mounted) await _davetGoster(e.trim().toLowerCase());
     } on ApiHata catch (x) {
       if (!mounted) return;
       bildir(

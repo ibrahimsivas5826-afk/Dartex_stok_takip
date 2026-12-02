@@ -6,4 +6,4 @@ const String anaHesapEposta = 'stokdartex@gmail.com';
 // Personele gönderilecek davet metnindeki indirme adresi.
 const String apkIndirmeLinki =
     'https://github.com/ibrahimsivas5826-afk/Dartex_stok_takip/raw/cikti/dartex-stok-takip.apk';
-const String uygulamaSurumu = '1.0.0';
+const String uygulamaSurumu = '1.1.0';

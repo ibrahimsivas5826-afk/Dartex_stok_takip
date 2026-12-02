@@ -40,6 +40,8 @@ class _UrunlerEkraniState extends State<UrunlerEkrani> {
         final a = _ara.toLowerCase();
         final liste = store.urunler.where((u) {
           if (_kategori.isNotEmpty && u.kategori != _kategori) return false;
+          // Depo seçiliyse sadece o depoya eklenmiş ürünler
+          if (_depo.isNotEmpty && !u.stok.containsKey(_depo)) return false;
           if (a.isNotEmpty &&
               !u.ad.toLowerCase().contains(a) &&
               !u.kod.toLowerCase().contains(a)) {
@@ -237,6 +239,32 @@ class UrunDetay extends StatelessWidget {
     }
   }
 
+  Future<void> _depoyaEkle(BuildContext c, Urun u) async {
+    final yok = store.depolar.where((d) => !u.stok.containsKey(d.id)).toList();
+    if (yok.isEmpty) return;
+    final secilen = await showModalBottomSheet<Depo>(
+      context: c,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Hangi depoya eklensin?'),
+            ),
+            ...yok.map((d) => ListTile(
+                  leading: const Icon(Icons.warehouse_outlined),
+                  title: Text(d.ad),
+                  onTap: () => Navigator.pop(ctx, d),
+                )),
+          ],
+        ),
+      ),
+    );
+    if (secilen == null || !c.mounted) return;
+    await _stok(c, u, secilen, true);
+  }
+
   Future<void> _sil(BuildContext c, Urun u) async {
     final ok = await onayla(c, 'Ürünü sil',
         '"${u.ad}" ve tüm stok bilgisi silinecek. Bu işlem geri alınamaz.');
@@ -365,8 +393,13 @@ class UrunDetay extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Text('Henüz depo yok. "Depolar" sekmesinden depo ekleyin.'),
+                )
+              else if (!store.depolar.any((d) => u.stok.containsKey(d.id)))
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Bu ürün henüz hiçbir depoda yok. Aşağıdan bir depoya ekleyin.'),
                 ),
-              ...store.depolar.map((d) => Card(
+              ...store.depolar.where((d) => u.stok.containsKey(d.id)).map((d) => Card(
                     child: ListTile(
                       title: Text(d.ad),
                       subtitle: Text('${u.depoda(d.id)} ${u.birim}'),
@@ -388,6 +421,15 @@ class UrunDetay extends StatelessWidget {
                     ),
                   )),
               const SizedBox(height: 12),
+              if (store.depolar.any((d) => !u.stok.containsKey(d.id)))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: () => _depoyaEkle(context, u),
+                    icon: const Icon(Icons.add_business_outlined),
+                    label: const Text('Başka bir depoya ekle'),
+                  ),
+                ),
               FilledButton.icon(
                 onPressed: store.depolar.length < 2
                     ? null

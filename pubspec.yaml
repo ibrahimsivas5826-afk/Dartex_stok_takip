@@ -1,7 +1,7 @@
 name: dartex_stok_takip
 description: Dartex Stok Takip - urun, depo ve transfer takibi
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

@@ -200,7 +200,7 @@ class Store extends ChangeNotifier {
   int depoToplam(String depoId) =>
       urunler.fold(0, (a, u) => a + u.depoda(depoId));
   int depoCesit(String depoId) =>
-      urunler.where((u) => u.depoda(depoId) > 0).length;
+      urunler.where((u) => u.stok.containsKey(depoId)).length;
 
   // ------------------------------------------------------------- Kategoriler
 

@@ -85,7 +85,9 @@ class Urun {
 }
 
 class Hareket {
-  final String tur; // giris | cikis | transfer
+  final String id;
+  final String urunId;
+  final String tur; // giris | cikis | transfer | silme
   final String urunAd;
   final String kaynakAd;
   final String hedefAd;
@@ -95,6 +97,8 @@ class Hareket {
   final String kullanici;
 
   Hareket({
+    required this.id,
+    required this.urunId,
     required this.tur,
     required this.urunAd,
     required this.kaynakAd,
@@ -106,6 +110,8 @@ class Hareket {
   });
 
   factory Hareket.fromMap(Map<String, dynamic> m) => Hareket(
+        id: (m['id'] ?? '') as String,
+        urunId: (m['urun'] ?? '') as String,
         tur: (m['tur'] ?? '') as String,
         urunAd: (m['urunad'] ?? '') as String,
         kaynakAd: (m['kaynakad'] ?? '') as String,
@@ -409,9 +415,75 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<Hareket>> hareketler() async {
-    final l = await Api.sorgu('hareketler', siralaAlan: 'zaman', limit: 100);
-    return l.map(Hareket.fromMap).toList();
+  /// Hareketler (yeniden eskiye). [urunId] verilirse sadece o ürünün hareketleri.
+  /// [bas]/[bit]: tarih aralığı.
+  Future<List<Hareket>> hareketler(
+      {DateTime? bas, DateTime? bit, String? urunId, int limit = 300}) async {
+    List<Map<String, dynamic>> l;
+    if (urunId != null) {
+      // Tek alan süzmesi (ek endeks gerekmez); tarih ve sıralama burada yapılır.
+      l = await Api.sorgu('hareketler',
+          limit: 1000, filtreler: [
+            ['urun', 'EQUAL', urunId]
+          ]);
+    } else {
+      final f = <List<dynamic>>[];
+      if (bas != null) f.add(['zaman', 'GREATER_THAN_OR_EQUAL', bas]);
+      if (bit != null) f.add(['zaman', 'LESS_THAN_OR_EQUAL', bit]);
+      l = await Api.sorgu('hareketler',
+          siralaAlan: 'zaman', limit: limit, filtreler: f);
+    }
+    var r = l.map(Hareket.fromMap).toList();
+    if (urunId != null) {
+      r = r.where((h) {
+        final z = h.zaman;
+        if (z == null) return true;
+        if (bas != null && z.isBefore(bas)) return false;
+        if (bit != null && z.isAfter(bit)) return false;
+        return true;
+      }).toList();
+      r.sort((a, b) => (b.zaman ?? DateTime(2000)).compareTo(a.zaman ?? DateTime(2000)));
+    }
+    return r;
+  }
+
+  /// [sinir] tarihinden eski hareket kayıtlarının kimlikleri (silme kayıtları hariç).
+  Future<List<String>> eskiHareketIdleri(DateTime sinir) async {
+    final l = await Api.sorgu('hareketler',
+        siralaAlan: 'zaman',
+        azalan: false,
+        limit: 5000,
+        filtreler: [
+          ['zaman', 'LESS_THAN', sinir]
+        ]);
+    return l
+        .where((m) => (m['tur'] ?? '') != 'silme')
+        .map((m) => m['id'] as String)
+        .toList();
+  }
+
+  /// Eski hareket kayıtlarını siler ve kimin sildiğini bir "silme" kaydı olarak yazar.
+  Future<void> eskiHareketleriSil(List<String> idler, DateTime sinir) async {
+    final w = idler.map((id) => Api.sil('hareketler', id)).toList();
+    final gun = '${sinir.day}.${sinir.month}.${sinir.year}';
+    w.add(Api.yaz('hareketler', yeniId(), {
+      'tur': 'silme',
+      'urun': '',
+      'urunad': 'Eski kayıtlar silindi',
+      'kaynak': '',
+      'kaynakad': '',
+      'hedef': '',
+      'hedefad': '',
+      'miktar': idler.length,
+      'aciklama': '$gun tarihinden eski ${idler.length} hareket kaydı silindi',
+      'zaman': DateTime.now(),
+      'kullanici': Api.email,
+    }));
+    for (var i = 0; i < w.length; i += 400) {
+      await Api.toplu(w.sublist(i, min(i + 400, w.length)));
+    }
+    hareketSurum++;
+    notifyListeners();
   }
 
   // ------------------------------------------------------------------- Resim

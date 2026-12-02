@@ -359,23 +359,46 @@ class Api {
     }
   }
 
+  /// [filtreler]: her biri [alan, işlem, değer]. İşlem: EQUAL,
+  /// GREATER_THAN_OR_EQUAL, LESS_THAN, LESS_THAN_OR_EQUAL ...
   static Future<List<Map<String, dynamic>>> sorgu(String koleksiyon,
-      {required String siralaAlan, bool azalan = true, int limit = 100}) async {
+      {String? siralaAlan,
+      bool azalan = true,
+      int limit = 100,
+      List<List<dynamic>> filtreler = const []}) async {
     final ust = _on.isEmpty ? '' : '/${_on.substring(0, _on.length - 1)}';
-    final j = await _istek('POST', '$_taban$ust:runQuery', govde: {
-      'structuredQuery': {
-        'from': [
-          {'collectionId': koleksiyon}
-        ],
-        'orderBy': [
-          {
-            'field': {'fieldPath': siralaAlan},
-            'direction': azalan ? 'DESCENDING' : 'ASCENDING'
-          }
-        ],
-        'limit': limit,
-      }
-    }) as List;
+    final q = <String, dynamic>{
+      'from': [
+        {'collectionId': koleksiyon}
+      ],
+      'limit': limit,
+    };
+    if (filtreler.isNotEmpty) {
+      final fl = filtreler
+          .map((f) => {
+                'fieldFilter': {
+                  'field': {'fieldPath': f[0] as String},
+                  'op': f[1] as String,
+                  'value': _enc(f[2]),
+                }
+              })
+          .toList();
+      q['where'] = fl.length == 1
+          ? fl.first
+          : {
+              'compositeFilter': {'op': 'AND', 'filters': fl}
+            };
+    }
+    if (siralaAlan != null) {
+      q['orderBy'] = [
+        {
+          'field': {'fieldPath': siralaAlan},
+          'direction': azalan ? 'DESCENDING' : 'ASCENDING'
+        }
+      ];
+    }
+    final j = await _istek('POST', '$_taban$ust:runQuery',
+        govde: {'structuredQuery': q}) as List;
     final sonuc = <Map<String, dynamic>>[];
     for (final e in j) {
       final d = (e as Map)['document'];

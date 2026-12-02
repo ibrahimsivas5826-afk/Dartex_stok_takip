@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'api.dart';
+import 'hareketler.dart';
 import 'ortak.dart';
 import 'store.dart';
 import 'transfer.dart';
@@ -339,6 +340,23 @@ class UrunDetay extends StatelessWidget {
                   child: Text('Minimum stok: ${u.minstok} ${u.birim}',
                       style: Theme.of(context).textTheme.bodySmall),
                 ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.history),
+                  title: const Text('Bu ürünün hareketleri'),
+                  subtitle:
+                      const Text('Giriş, çıkış, transfer: kim, ne zaman yaptı'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => HareketlerEkrani(
+                              aktif: true,
+                              urunId: u.id,
+                              baslik: '${u.ad} - Hareketler'))),
+                ),
+              ),
               const SizedBox(height: 16),
               Text('Depolardaki stok',
                   style: Theme.of(context).textTheme.titleMedium),

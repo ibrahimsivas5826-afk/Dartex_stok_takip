@@ -38,7 +38,6 @@ class _UrunlerEkraniState extends State<UrunlerEkrani> {
         final a = _ara.toLowerCase();
         final liste = store.urunler.where((u) {
           if (_kategori.isNotEmpty && u.kategori != _kategori) return false;
-          if (_depo.isNotEmpty && u.depoda(_depo) <= 0) return false;
           if (a.isNotEmpty &&
               !u.ad.toLowerCase().contains(a) &&
               !u.kod.toLowerCase().contains(a)) {
@@ -46,6 +45,14 @@ class _UrunlerEkraniState extends State<UrunlerEkrani> {
           }
           return true;
         }).toList();
+        if (_depo.isNotEmpty) {
+          // Seçili depoda stoğu olanlar üstte, stoğu 0 olanlar altta
+          liste.sort((x, y) {
+            final c = (y.depoda(_depo) > 0 ? 1 : 0) -
+                (x.depoda(_depo) > 0 ? 1 : 0);
+            return c != 0 ? c : x.ad.toLowerCase().compareTo(y.ad.toLowerCase());
+          });
+        }
         final toplamAdet = liste.fold<int>(
             0, (s, u) => s + (_depo.isEmpty ? u.toplam : u.depoda(_depo)));
 
@@ -163,6 +170,7 @@ class _UrunlerEkraniState extends State<UrunlerEkrani> {
                 final u = liste[i];
                 final adet = _depo.isEmpty ? u.toplam : u.depoda(_depo);
                 final dusuk = u.minstok > 0 && u.toplam <= u.minstok;
+                final bos = _depo.isNotEmpty && adet <= 0;
                 final alt = [
                   if (u.kategori.isNotEmpty) store.kategoriAd(u.kategori),
                   if (u.kod.isNotEmpty) u.kod,
@@ -179,7 +187,9 @@ class _UrunlerEkraniState extends State<UrunlerEkrani> {
                           style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: dusuk ? Colors.red.shade700 : null)),
+                              color: dusuk
+                                  ? Colors.red.shade700
+                                  : (bos ? Colors.grey : null))),
                       Text(dusuk ? '${u.birim} • az' : u.birim,
                           style: TextStyle(
                               fontSize: 11,

@@ -47,6 +47,13 @@ class AyarlarEkrani extends StatelessWidget {
           ),
           const Divider(),
           ListTile(
+            leading: Icon(Icons.restart_alt, color: Colors.red.shade700),
+            title: Text('Fabrika ayarlarına dön',
+                style: TextStyle(color: Colors.red.shade700)),
+            subtitle: const Text('Tüm ürün, depo, kategori ve hareketleri siler'),
+            onTap: () => _fabrika(context),
+          ),
+          ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Çıkış yap'),
             onTap: () async {
@@ -56,14 +63,42 @@ class AyarlarEkrani extends StatelessWidget {
               if (ok) await onCikis();
             },
           ),
-          const SizedBox(height: 16),
+          const Divider(),
+          const ListTile(
+            leading: Icon(Icons.code),
+            title: Text('Geliştirici'),
+            subtitle: Text('Numan Akyıldız'),
+          ),
+          const SizedBox(height: 8),
           Center(
             child: Text('Dartex Stok Takip  v$uygulamaSurumu',
                 style: Theme.of(context).textTheme.bodySmall),
           ),
+          const SizedBox(height: 16),
         ],
       ),
     );
+  }
+
+  Future<void> _fabrika(BuildContext c) async {
+    final ok = await onayla(
+        c,
+        'Fabrika ayarlarına dön',
+        'Bu işlem TÜM kullanıcılar için bütün ürünleri, depoları, kategorileri, resimleri ve hareket kayıtlarını kalıcı olarak siler. Geri alınamaz. Kullanıcı yetkileri silinmez.',
+        evet: 'Devam');
+    if (!ok || !c.mounted) return;
+    final yazi = await metinSor(c, 'Onay', etiket: 'Onaylamak için SIFIRLA yazın');
+    if (yazi == null || yazi.trim().toUpperCase() != 'SIFIRLA') {
+      if (c.mounted && yazi != null) bildir(c, 'Yanlış yazıldı, işlem iptal edildi.');
+      return;
+    }
+    try {
+      if (c.mounted) bildir(c, 'Siliniyor, lütfen bekleyin...');
+      await store.fabrikaAyarlari();
+      if (c.mounted) bildir(c, 'Fabrika ayarlarına dönüldü. Tüm veriler silindi.');
+    } on ApiHata catch (e) {
+      if (c.mounted) bildir(c, e.mesaj);
+    }
   }
 }
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -418,6 +419,38 @@ class Store extends ChangeNotifier {
     final b = base64Decode((d['veri'] ?? '') as String);
     _resimler[id] = b;
     return b;
+  }
+
+  // ------------------------------------------------------- Fabrika ayarları
+
+  /// Tüm ürün, kategori, depo, resim ve hareket kayıtlarını siler.
+  /// Yetkili kullanıcı listesi (izinli) silinmez.
+  Future<void> fabrikaAyarlari() async {
+    await yukle(); // sunucudaki güncel durumu al
+    if (hata != null) throw ApiHata(hata!);
+    final w = <Map<String, dynamic>>[];
+    for (final u in urunler) {
+      w.add(Api.sil('urunler', u.id));
+      if (u.resim) w.add(Api.sil('resimler', u.id));
+    }
+    for (final k in kategoriler) {
+      w.add(Api.sil('kategoriler', k.id));
+    }
+    for (final d in depolar) {
+      w.add(Api.sil('depolar', d.id));
+    }
+    final h = await Api.liste('hareketler');
+    for (final m in h) {
+      w.add(Api.sil('hareketler', m['id'] as String));
+    }
+    for (var i = 0; i < w.length; i += 400) {
+      await Api.toplu(w.sublist(i, min(i + 400, w.length)));
+    }
+    kategoriler = [];
+    depolar = [];
+    urunler = [];
+    _resimler.clear();
+    notifyListeners();
   }
 
   // ---------------------------------------------------------- Yetkili kullanıcı

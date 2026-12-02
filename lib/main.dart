@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'ayarlar.dart';
+import 'cikis.dart';
 import 'depolar.dart';
 import 'giris.dart';
 import 'hareketler.dart';
@@ -92,6 +93,7 @@ class _AnaEkranState extends State<AnaEkran> {
       const UrunlerEkrani(),
       const DepolarEkrani(),
       const TransferEkrani(),
+      const CikisEkrani(),
       const HareketlerEkrani(),
       AyarlarEkrani(onCikis: widget.onCikis),
     ];
@@ -111,8 +113,9 @@ class _AnaEkranState extends State<AnaEkran> {
               label: 'Depolar'),
           NavigationDestination(
               icon: Icon(Icons.swap_horiz), label: 'Transfer'),
+          NavigationDestination(icon: Icon(Icons.logout), label: 'Çıkış'),
           NavigationDestination(
-              icon: Icon(Icons.history), label: 'Hareketler'),
+              icon: Icon(Icons.history), label: 'Hareket'),
           NavigationDestination(
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings),

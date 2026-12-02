@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'config.dart';
 
 class Kategori {
   final String id;

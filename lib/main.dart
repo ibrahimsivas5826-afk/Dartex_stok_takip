@@ -94,7 +94,7 @@ class _AnaEkranState extends State<AnaEkran> {
       const DepolarEkrani(),
       const TransferEkrani(),
       const CikisEkrani(),
-      const HareketlerEkrani(),
+      HareketlerEkrani(aktif: _sekme == 4),
       AyarlarEkrani(onCikis: widget.onCikis),
     ];
     return Scaffold(

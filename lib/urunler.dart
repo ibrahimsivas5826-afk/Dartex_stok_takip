@@ -7,6 +7,7 @@ import 'api.dart';
 import 'ortak.dart';
 import 'store.dart';
 import 'transfer.dart';
+import 'yedek.dart';
 
 // ============================================================ Ürün listesi
 
@@ -57,7 +58,16 @@ class _UrunlerEkraniState extends State<UrunlerEkrani> {
             0, (s, u) => s + (_depo.isEmpty ? u.toplam : u.depoda(_depo)));
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Ürünler')),
+          appBar: AppBar(
+            title: const Text('Ürünler'),
+            actions: [
+              IconButton(
+                tooltip: 'Ürün listesi (PDF)',
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                onPressed: () => urunListesiOlustur(context),
+              ),
+            ],
+          ),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const UrunFormu())),

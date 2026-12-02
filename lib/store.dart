@@ -126,6 +126,7 @@ class Store extends ChangeNotifier {
   List<Urun> urunler = [];
   bool yukleniyor = false;
   String? hata;
+  int hareketSurum = 0; // hareket listesi eskidiğinde artar
   final Map<String, Uint8List> _resimler = {};
 
   void temizle() {
@@ -346,6 +347,7 @@ class Store extends ChangeNotifier {
       urunler.add(u);
     }
     urunler.sort((a, b) => _adSirala(a.ad, b.ad));
+    if (yeni && baslangic.values.any((n) => n > 0)) hareketSurum++;
     notifyListeners();
   }
 
@@ -375,6 +377,7 @@ class Store extends ChangeNotifier {
       ),
     ]);
     u.stok[depoId] = mevcut + delta;
+    hareketSurum++;
     notifyListeners();
   }
 
@@ -401,6 +404,7 @@ class Store extends ChangeNotifier {
     ]);
     u.stok[kaynak] = mevcut - adet;
     u.stok[hedef] = u.depoda(hedef) + adet;
+    hareketSurum++;
     notifyListeners();
   }
 
@@ -450,6 +454,7 @@ class Store extends ChangeNotifier {
     depolar = [];
     urunler = [];
     _resimler.clear();
+    hareketSurum++;
     notifyListeners();
   }
 

@@ -4,6 +4,7 @@ import 'api.dart';
 import 'config.dart';
 import 'ortak.dart';
 import 'store.dart';
+import 'yedek.dart';
 
 class AyarlarEkrani extends StatelessWidget {
   final Future<void> Function() onCikis;
@@ -36,6 +37,18 @@ class AyarlarEkrani extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const KullanicilarEkrani())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.picture_as_pdf_outlined),
+            title: const Text('Ürün listesi oluştur (PDF)'),
+            subtitle: const Text('Tüm ürünleri stok sayılarıyla PDF olarak kaydeder'),
+            onTap: () => urunListesiOlustur(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: const Text('Yedekle'),
+            subtitle: const Text('Tüm veriyi (resimler dahil) dosya olarak kaydeder'),
+            onTap: () => yedekle(context),
           ),
           ListTile(
             leading: const Icon(Icons.refresh),
